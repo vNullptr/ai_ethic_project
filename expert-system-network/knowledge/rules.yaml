@@ -1,0 +1,161 @@
+# Base de connaissances : diagnostic de problèmes réseau.
+# Le moteur d'inférence ne connaît rien de ce domaine, tout est ici.
+
+questions:
+  type_connexion:
+    text: "La machine est-elle connectée en filaire ou en Wi-Fi ?"
+    choices: [filaire, wifi]
+  cable_branche:
+    text: "Le câble réseau est-il branché aux deux extrémités ?"
+  voyant_lien:
+    text: "Le voyant de lien de la carte réseau est-il allumé ?"
+  autres_postes_affectes:
+    text: "D'autres postes du même local sont-ils également coupés ?"
+  wifi_associe:
+    text: "La machine est-elle associée au point d'accès Wi-Fi ?"
+  erreur_authentification:
+    text: "Le système signale-t-il une erreur d'authentification Wi-Fi ?"
+  adresse_ip_obtenue:
+    text: "La machine a-t-elle obtenu une adresse IP ?"
+  adresse_apipa:
+    text: "L'adresse obtenue est-elle une adresse APIPA (169.254.x.x) ?"
+  conflit_adresse:
+    text: "Le système signale-t-il un conflit d'adresse IP ?"
+  passerelle_correcte:
+    text: "L'adresse de la passerelle par défaut est-elle correcte ?"
+  ping_passerelle:
+    text: "Le ping vers la passerelle répond-il ?"
+  ping_ip_publique:
+    text: "Le ping vers une adresse IP publique (8.8.8.8) répond-il ?"
+  resolution_dns:
+    text: "La résolution de noms (nslookup) fonctionne-t-elle ?"
+  acces_web:
+    text: "L'accès aux sites web fonctionne-t-il ?"
+  transfert_volumineux:
+    text: "Les transferts de fichiers volumineux aboutissent-ils ?"
+
+diagnostics:
+  cable_debranche:
+    label: "Câble réseau débranché"
+    action: "Rebrancher le câble sur la carte réseau et sur la prise murale."
+  cable_defectueux:
+    label: "Câble ou prise défectueux"
+    action: "Remplacer le câble, puis tester la prise murale avec un autre poste."
+  switch_hors_service:
+    label: "Commutateur hors service"
+    action: "Vérifier l'alimentation du commutateur et l'état de ses ports."
+  cle_wifi_invalide:
+    label: "Clé Wi-Fi invalide"
+    action: "Ressaisir la clé du réseau ou vérifier la configuration WPA du point d'accès."
+  point_acces_injoignable:
+    label: "Point d'accès injoignable"
+    action: "Vérifier que le point d'accès émet et que la machine est dans sa portée."
+  serveur_dhcp_injoignable:
+    label: "Serveur DHCP injoignable"
+    action: "Relancer la demande de bail DHCP, puis vérifier le service DHCP du routeur."
+  conflit_adresse_ip:
+    label: "Conflit d'adresses IP"
+    action: "Libérer l'adresse en double ou sortir la machine de la plage statique."
+  passerelle_mal_configuree:
+    label: "Passerelle par défaut mal configurée"
+    action: "Corriger l'adresse de la passerelle dans la configuration IP."
+  routeur_injoignable:
+    label: "Routeur injoignable"
+    action: "Vérifier l'alimentation et la table de routage du routeur."
+  liaison_operateur_interrompue:
+    label: "Liaison opérateur interrompue"
+    action: "Contrôler le modem d'accès et contacter le fournisseur d'accès."
+  service_dns_defaillant:
+    label: "Service DNS défaillant"
+    action: "Déclarer un serveur DNS secondaire, puis vider le cache de résolution."
+  filtrage_pare_feu:
+    label: "Filtrage par le pare-feu"
+    action: "Autoriser les ports 80 et 443 dans les règles du pare-feu."
+  mtu_inadaptee:
+    label: "MTU inadaptée sur le lien"
+    action: "Réduire la MTU de l'interface (1492 ou 1400) pour éviter la fragmentation."
+  aucune_panne_detectee:
+    label: "Aucune panne détectée"
+    action: "La chaîne réseau répond normalement : chercher la cause côté application."
+
+rules:
+  - id: R01
+    if: {type_connexion: filaire, cable_branche: false}
+    then: {diagnostic: cable_debranche}
+    because: "Sans continuité physique, aucune communication n'est possible."
+  - id: R02
+    if: {type_connexion: filaire, cable_branche: true, voyant_lien: false, autres_postes_affectes: true}
+    then: {diagnostic: switch_hors_service}
+    because: "Une panne qui touche plusieurs postes se situe en amont, sur l'équipement commun."
+  - id: R03
+    if: {type_connexion: filaire, cable_branche: true, voyant_lien: false, autres_postes_affectes: false}
+    then: {diagnostic: cable_defectueux}
+    because: "Un défaut limité à un seul poste désigne son câble ou sa prise."
+  - id: R04
+    if: {type_connexion: filaire, cable_branche: true, voyant_lien: true}
+    then: {couche_physique_ok: true}
+    because: "Le voyant de lien atteste la négociation entre la carte et le commutateur."
+  - id: R05
+    if: {type_connexion: wifi, wifi_associe: false, erreur_authentification: true}
+    then: {diagnostic: cle_wifi_invalide}
+    because: "Une association refusée avec erreur d'authentification vient des identifiants."
+  - id: R06
+    if: {type_connexion: wifi, wifi_associe: false, erreur_authentification: false}
+    then: {diagnostic: point_acces_injoignable}
+    because: "Sans erreur d'authentification, le point d'accès lui-même ne répond pas."
+  - id: R07
+    if: {type_connexion: wifi, wifi_associe: true}
+    then: {couche_physique_ok: true}
+    because: "Une association Wi-Fi établie joue le rôle du lien physique."
+  - id: R08
+    if: {couche_physique_ok: true, adresse_apipa: true}
+    then: {diagnostic: serveur_dhcp_injoignable}
+    because: "Une adresse APIPA est auto-attribuée faute de réponse du serveur DHCP."
+  - id: R09
+    if: {couche_physique_ok: true, adresse_ip_obtenue: true, conflit_adresse: true}
+    then: {diagnostic: conflit_adresse_ip}
+    because: "Deux machines portant la même adresse se coupent mutuellement le trafic."
+  - id: R10
+    if: {couche_physique_ok: true, adresse_ip_obtenue: true, conflit_adresse: false}
+    then: {config_ip_ok: true}
+    because: "Une adresse unique et valide rend la configuration IP exploitable."
+  - id: R11
+    if: {config_ip_ok: true, passerelle_correcte: false}
+    then: {diagnostic: passerelle_mal_configuree}
+    because: "Une passerelle erronée empêche toute sortie du réseau local."
+  - id: R12
+    if: {config_ip_ok: true, passerelle_correcte: true, ping_passerelle: false}
+    then: {diagnostic: routeur_injoignable}
+    because: "Une passerelle correcte qui ne répond pas désigne le routeur."
+  - id: R13
+    if: {config_ip_ok: true, passerelle_correcte: true, ping_passerelle: true}
+    then: {passerelle_ok: true}
+    because: "La passerelle répond : le réseau local est fonctionnel."
+  - id: R14
+    if: {passerelle_ok: true, ping_ip_publique: false}
+    then: {diagnostic: liaison_operateur_interrompue}
+    because: "Le routeur est joint mais aucune adresse publique ne répond."
+  - id: R15
+    if: {passerelle_ok: true, ping_ip_publique: true}
+    then: {internet_ok: true}
+    because: "Une adresse publique joignable prouve le routage jusqu'à Internet."
+  - id: R16
+    if: {internet_ok: true, resolution_dns: false}
+    then: {diagnostic: service_dns_defaillant}
+    because: "Le transport fonctionne, seule la traduction des noms échoue."
+  - id: R17
+    if: {internet_ok: true, resolution_dns: true}
+    then: {dns_ok: true}
+    because: "Les noms sont résolus : la couche de nommage est saine."
+  - id: R18
+    if: {dns_ok: true, acces_web: false}
+    then: {diagnostic: filtrage_pare_feu}
+    because: "Noms résolus et IP joignables : le blocage est applicatif ou filtré."
+  - id: R19
+    if: {dns_ok: true, acces_web: true, transfert_volumineux: false}
+    then: {diagnostic: mtu_inadaptee}
+    because: "Les petits paquets passent et les gros échouent : la MTU est trop grande."
+  - id: R20
+    if: {dns_ok: true, acces_web: true, transfert_volumineux: true}
+    then: {diagnostic: aucune_panne_detectee}
+    because: "Toute la chaîne réseau répond aux tests."
