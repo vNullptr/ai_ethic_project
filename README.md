@@ -6,9 +6,9 @@ chacun s'installe, se lance et se présente seul.
 
 | Dossier | Problème | Famille d'algorithmes | Membre |
 |---|---|---|---|
-| `expert-system-network/` | Diagnostic de pannes réseau | Algorithmes logiques et symboliques | *(à compléter)* |
-| `genetic-image/` | Reconstruction d'une image | Algorithmes heuristiques et métaheuristiques | *(à compléter)* |
-| `sudoku-solver/` | Résolution automatique d'un Sudoku | Algorithmes de recherche | *(à compléter)* |
+| `expert-system-network/` | Diagnostic de pannes réseau | Algorithmes logiques et symboliques | *Latifi* |
+| `genetic-image/` | Reconstruction d'une image | Algorithmes heuristiques et métaheuristiques | *Rayan* |
+| `sudoku-solver/` | Résolution automatique d'un Sudoku | Algorithmes de recherche | *Younes* |
 
 ## Prérequis
 
